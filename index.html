@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>II Semana Acadêmica de Ciências Contábeis</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 500px;
+      padding: 30px;
+    }
+    h1 {
+      color: #2c3e50;
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 1.8rem;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #34495e;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    .aluno-fields {
+      display: none;
+      margin-top: 15px;
+      padding: 15px;
+      background-color: #f1f8fe;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 14px;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    button:disabled {
+      background-color: #95a5a6;
+    }
+    .message {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 5px;
+      text-align: center;
+      display: none;
+    }
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>II Semana Acadêmica de Ciências Contábeis</h1>
+    
+    <form id="presencaForm">
+      <div class="form-group">
+        <label for="nome">Nome Completo:</label>
+        <input type="text" id="nome" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="email">E-mail:</label>
+        <input type="email" id="email" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="tipo">Você é:</label>
+        <select id="tipo" required>
+          <option value="">Selecione...</option>
+          <option value="Aluno">Aluno</option>
+          <option value="Professor">Professor</option>
+          <option value="Comunidade Externa">Comunidade Externa</option>
+        </select>
+      </div>
+      
+      <div id="alunoFields" class="aluno-fields">
+        <div class="form-group">
+          <label for="matricula">Matrícula:</label>
+          <input type="text" id="matricula">
+        </div>
+        <div class="form-group">
+          <label for="turma">Turma:</label>
+          <input type="text" id="turma">
+        </div>
+      </div>
+      
+      <button type="submit" id="submitBtn">Confirmar Presença</button>
+      <div id="message" class="message"></div>
+    </form>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('presencaForm');
+      const tipoSelect = document.getElementById('tipo');
+      const alunoFields = document.getElementById('alunoFields');
+      const messageDiv = document.getElementById('message');
+      const submitBtn = document.getElementById('submitBtn');
+      
+      // URL do seu Apps Script (SUBSTITUA pela sua)
+      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzjFVgyxO1K1qlWB4mBX2wSYvOnd1j3pnN46qO2tYJz3GvEeIMEhb-roKud3QkEzBr5/exec';
+      
+      // Gerar ID único do dispositivo
+      const deviceId = localStorage.getItem('deviceId') || 
+                      Math.random().toString(36).substring(2) + 
+                      Date.now().toString(36);
+      localStorage.setItem('deviceId', deviceId);
+      
+      // Mostrar campos de aluno quando selecionado
+      tipoSelect.addEventListener('change', function() {
+        if (this.value === 'Aluno') {
+          alunoFields.style.display = 'block';
+          document.getElementById('matricula').required = true;
+          document.getElementById('turma').required = true;
+        } else {
+          alunoFields.style.display = 'none';
+          document.getElementById('matricula').required = false;
+          document.getElementById('turma').required = false;
+        }
+      });
+      
+      // Enviar formulário
+      form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        messageDiv.style.display = 'none';
+        
+        try {
+          const formData = {
+            nome: document.getElementById('nome').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            tipo: document.getElementById('tipo').value,
+            matricula: document.getElementById('matricula')?.value.trim() || '',
+            turma: document.getElementById('turma')?.value.trim() || '',
+            dispositivoID: deviceId
+          };
+          
+          // Validar campos
+          if (!formData.tipo) {
+            throw new Error('Selecione o tipo (Aluno, Professor ou Comunidade Externa)');
+          }
+          
+          if (formData.tipo === 'Aluno' && (!formData.matricula || !formData.turma)) {
+            throw new Error('Alunos devem preencher matrícula e turma');
+          }
+          
+          const response = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+          });
+          
+          const result = await response.json();
+          
+          if (result.success) {
+            showMessage(result.message, 'success');
+            form.reset();
+          } else {
+            throw new Error(result.message);
+          }
+          
+        } catch (error) {
+          showMessage(error.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+      
+      function showMessage(msg, type) {
+        messageDiv.textContent = msg;
+        messageDiv.className = `message ${type}`;
+        messageDiv.style.display = 'block';
+        messageDiv.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  </script>
+</body>
+</html>
